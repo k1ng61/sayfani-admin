@@ -12,6 +12,10 @@ export default function Home() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [showActiveOnly, setShowActiveOnly] = useState(false)
+  const [selectedTag, setSelectedTag] = useState('All')
+
+  // Extract unique tags/categories
+  const categories = ['All', ...new Set(products.map(p => p.category_name).filter(Boolean))]
 
   useEffect(() => {
     if (session) {
@@ -102,21 +106,38 @@ export default function Home() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-8 py-12">
-        <div className="mb-12 flex justify-between items-end">
-          <div>
-            <h2 className="text-4xl font-light mb-2">Products</h2>
-            <p className="text-gray-400 font-light">Manage your inventory visibility and imagery.</p>
+        <div className="mb-12">
+          <h2 className="text-4xl font-light mb-2">Products</h2>
+          <p className="text-gray-400 font-light mb-8">Manage your inventory visibility and imagery.</p>
+          
+          <div className="flex flex-col gap-4">
+             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide flex-wrap">
+              <button
+                onClick={() => setShowActiveOnly(!showActiveOnly)}
+                className={`px-3 py-1.5 text-[10px] uppercase tracking-wider border transition-colors whitespace-nowrap flex-shrink-0 ${
+                  showActiveOnly 
+                    ? 'bg-black text-white border-black' 
+                    : 'bg-white text-gray-500 border-gray-200 hover:border-black hover:text-black'
+                }`}
+              >
+                {showActiveOnly ? 'Showing Active' : 'Show All'}
+              </button>
+              <div className="w-px bg-gray-200 mx-2 h-6 self-center"></div>
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedTag(cat)}
+                  className={`px-3 py-1.5 text-[10px] uppercase tracking-wider border transition-colors whitespace-nowrap flex-shrink-0 ${
+                    selectedTag === cat
+                      ? 'bg-black text-white border-black' 
+                      : 'bg-white text-gray-500 border-gray-200 hover:border-black hover:text-black'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
-          <button
-            onClick={() => setShowActiveOnly(!showActiveOnly)}
-            className={`px-4 py-2 text-xs uppercase tracking-wider border transition-colors ${
-              showActiveOnly 
-                ? 'bg-black text-white border-black' 
-                : 'bg-white text-gray-500 border-gray-200 hover:border-black hover:text-black'
-            }`}
-          >
-            {showActiveOnly ? 'Showing Active' : 'Show All'}
-          </button>
         </div>
 
         {loading ? (
@@ -125,19 +146,33 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {products
               .filter(p => !showActiveOnly || p.enabled)
+              .filter(p => selectedTag === 'All' || p.category_name === selectedTag)
               .map((product) => (
-              <div key={product.id} className="group relative border border-gray-100 hover:border-black transition-colors duration-300 p-6">
+              <div key={product.id} className="group relative border border-gray-100 hover:border-black transition-colors duration-300 p-6 flex flex-col h-full">
                 {/* Header: Name and Toggle */}
                 <div className="flex justify-between items-start mb-6">
-                  <div>
+                  <div className="flex-1 pr-4">
                     <h3 className="font-bold text-lg">{product.name}</h3>
-                    <p className="text-sm text-gray-500 font-mono mt-1">
-                      {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(product.price / 100)}
-                    </p>
+                    <div className="flex flex-col gap-1 mt-1">
+                      <p className="text-sm text-gray-500 font-mono">
+                        {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(product.price / 100)}
+                      </p>
+                      
+                      {/* Modifier Groups */}
+                      {product.modifierGroups?.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {product.modifierGroups.map((group, idx) => (
+                             <span key={idx} className="text-[9px] uppercase tracking-wider text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded">
+                               {group.name}
+                             </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <button
                     onClick={() => toggleProduct(product.id, product.enabled)}
-                    className={`w-12 h-6 rounded-full transition-colors duration-300 relative ${
+                    className={`w-12 h-6 rounded-full transition-colors duration-300 relative flex-shrink-0 ${
                       product.enabled ? 'bg-black' : 'bg-gray-200'
                     }`}
                   >
